@@ -974,6 +974,25 @@ the public address. `serve` checks the address answers as this server and
 says so on its Reach line. [`deploy/Caddyfile`](../deploy/Caddyfile)
 is the reference implementation.
 
+### Private forward for a sidecar edge
+
+When an edge (for example Caddy) runs as a separate service on a private
+network such as Railway's `*.railway.internal`, keep the server on loopback
+and turn on the opt-in private forwarder instead of `OMB_LAN`:
+
+- `OMB_PRIVATE_FORWARD`
+- `OMB_PRIVATE_LISTEN`
+- `OMB_PORT`
+- `OMB_WEBHOOK_PORT`
+
+The forwarder is off unless enabled. It publishes the app and webhook ports on
+the private listen address (IPv6 by default, with an IPv4 fallback) and
+forwards them to loopback. Misconfiguration fails closed. Do not set
+`OMB_LAN` with it.
+
+The paired sidecar must send `X-Forwarded-*` on every proxied request and
+require an `X-Edge-Secret` header on every route except `/api/health`.
+
 ## Opening a desktop from another device
 
 In a paired admin browser, as in the desktop app, **Take control** turns the
