@@ -203,3 +203,16 @@ export function formatPrivateForwardListen(handle: Pick<PrivateForwardHandle, "l
   const host = handle.listenHost.includes(":") ? `[${handle.listenHost}]` : handle.listenHost;
   return `${host}:${handle.port} and ${host}:${handle.webhookPort} → ${LOOPBACK}`;
 }
+
+/** Container boot: off → null; misconfigured or bind failure → throws (caller exits). Never logs secret values. */
+export async function bootPrivateForward(
+  env: NodeJS.ProcessEnv = process.env,
+  log: (line: string) => void = console.log,
+): Promise<PrivateForwardHandle | null> {
+  const plan = privateForwardFromEnv(env);
+  if (plan.enabled === false) return null;
+  if (plan.enabled === "invalid") throw new Error(plan.reason);
+  const handle = await startPrivateForward(plan.config);
+  log(`private forward listening on ${formatPrivateForwardListen(handle)}`);
+  return handle;
+}

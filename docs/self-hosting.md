@@ -978,7 +978,8 @@ is the reference implementation.
 
 When an edge (for example Caddy) runs as a separate service on a private
 network such as Railway's `*.railway.internal`, keep the server on loopback
-and turn on the opt-in private forwarder instead of `OMB_LAN`:
+and turn on the opt-in private forwarder in the bot container (the
+`server-launcher` entry) instead of `OMB_LAN`:
 
 - `OMB_PRIVATE_FORWARD`
 - `OMB_PRIVATE_LISTEN`

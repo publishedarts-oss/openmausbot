@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { boxMemory, heapSizeArgs, type BoxMemory } from "./box-memory.ts";
+import { bootPrivateForward } from "./private-forward.ts";
 import { restartPolicy } from "./restart.ts";
 
 /** The server's heap sized to the container's memory limit, run through the bootstrap that keeps Node's compile cache on
@@ -51,6 +52,20 @@ function isEntry(): boolean {
 }
 
 if (isEntry()) {
-  const server = serverCommand(dirname(fileURLToPath(import.meta.url)), process.env);
-  void superviseServer(() => spawn(process.execPath, server.args, { stdio: "inherit", env: server.env })).then((code) => { process.exitCode = code; });
+  const here = dirname(fileURLToPath(import.meta.url));
+  void (async () => {
+    let privateForward: Awaited<ReturnType<typeof bootPrivateForward>> = null;
+    try {
+      privateForward = await bootPrivateForward(process.env);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(`private forward: ${detail}`);
+      process.exitCode = 1;
+      return;
+    }
+    const server = serverCommand(here, process.env);
+    const code = await superviseServer(() => spawn(process.execPath, server.args, { stdio: "inherit", env: server.env }));
+    await privateForward?.close();
+    process.exitCode = code;
+  })();
 }

@@ -3,6 +3,7 @@ import { createConnection, type AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  bootPrivateForward,
   formatPrivateForwardListen,
   privateForwardFromEnv,
   startPrivateForward,
@@ -43,10 +44,11 @@ async function fetchVia(host: string, port: number): Promise<string> {
 }
 
 describe("privateForwardFromEnv", () => {
-  it("is off by default", () => {
+  it("is off by default", async () => {
     expect(privateForwardFromEnv({})).toEqual({ enabled: false });
     expect(privateForwardFromEnv({ OMB_PRIVATE_FORWARD: "" })).toEqual({ enabled: false });
     expect(privateForwardFromEnv({ OMB_PRIVATE_FORWARD: "0" })).toEqual({ enabled: false });
+    expect(await bootPrivateForward({})).toBeNull();
   });
 
   it("enables with OMB_PRIVATE_FORWARD=1 and defaults the listen address to ::", () => {
@@ -68,7 +70,7 @@ describe("privateForwardFromEnv", () => {
     });
   });
 
-  it("fails closed on a bad flag, listen address, ports, or OMB_LAN", () => {
+  it("fails closed on a bad flag, listen address, ports, or OMB_LAN", async () => {
     expect(privateForwardFromEnv({ OMB_PRIVATE_FORWARD: "yes" })).toMatchObject({ enabled: "invalid" });
     expect(privateForwardFromEnv({ OMB_PRIVATE_FORWARD: "1", OMB_PRIVATE_LISTEN: "not an address" })).toMatchObject({
       enabled: "invalid",
@@ -78,6 +80,8 @@ describe("privateForwardFromEnv", () => {
       enabled: "invalid",
     });
     expect(privateForwardFromEnv({ OMB_PRIVATE_FORWARD: "1", OMB_LAN: "1" })).toMatchObject({ enabled: "invalid" });
+    await expect(bootPrivateForward({ OMB_PRIVATE_FORWARD: "yes" })).rejects.toThrow(/OMB_PRIVATE_FORWARD/);
+    await expect(bootPrivateForward({ OMB_PRIVATE_FORWARD: "1", OMB_LAN: "1" })).rejects.toThrow(/OMB_LAN/);
   });
 });
 
